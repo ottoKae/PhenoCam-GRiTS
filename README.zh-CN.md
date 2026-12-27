@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/logo.svg" width="224" height="189" alt="PhenoCam-GRiTS"></p>
 <p align="center">
-  <em>用一台田间相机，追踪跨季节、跨年份的植被变化。</em><br>
+  <em>从固定相机的照片里，追踪植被的季节变化和年际差异。</em><br>
   <em>统计有效观测日，从绿度曲线回看照片，分区域导出长时序。</em>
 </p>
 <p align="center"><a href="README.md">English</a> | <strong>简体中文</strong></p>
@@ -14,68 +14,64 @@
   <a href="#选择数据源"><img src="https://img.shields.io/badge/PhenoCam-Network-236DA9" alt="PhenoCam Network"></a>
   <a href="#选择数据源"><img src="https://img.shields.io/badge/ORNL%20DAAC-v3.0-624BA3" alt="ORNL DAAC v3.0"></a>
 </p>
-<p align="center"><a href="#商丘示例">商丘案例</a> · <a href="#快速开始">快速开始</a> · <a href="#选择数据源">数据源</a> · <a href="#核验照片">核验照片</a> · <a href="#判读与导出">导出</a></p>
+<p align="center"><a href="#look-rock">Look Rock</a> · <a href="#快速开始">快速开始</a> · <a href="#核验照片">核验照片</a> · <a href="#选择数据源">数据源</a> · <a href="#判读与导出">导出</a></p>
 
 ---
 
-## 商丘示例
+## Look Rock
 
-**商丘站有多少天的绿度数据可用？** 从 2018 年 1 月到 2026 年 12 月 25 日，5 个图像观测区域（ROI）共有 **1,346 条有效日记录，覆盖 988 个不同日期**。其中 358 天有多个区域同时观测。2022–2025 年的日表缺口在图中原样保留。
+**跨越 23 个日历年，有多少天的绿度数据可用？** 美国大烟山国家公园的 [Look Rock 站](https://phenocam.nau.edu/webcam/sites/smokylook/)（`smokylook`）在 [PhenoCam Network 观测区域目录](https://phenocam.nau.edu/api/roilists/?limit=25000)中记录跨度最长（2026 年 12 月 27 日查询）。从 2000 年 2 月 14 日到 2022 年 1 月 13 日，8,005 天中有 **6,994 个有效观测日，覆盖率 87.37%**。
 
-[![商丘站 2018–2026 年绿度和月度覆盖。下方展示 2018 年 AG_1000 逐日绿度曲线和每隔 60 天抽取的六张正午照片。](assets/shangqiu-timeline.zh-CN.png)](assets/shangqiu-timeline.zh-CN.png)
+[![Look Rock 站 2000–2022 年的年度绿度和月度覆盖。2009 年只有 190 个有效日，2020 年有 361 个。中图为 2000–2022 年的全站绿度时序，底纹标出 2020 年，六个橙点对应下方六张正午照片。](assets/smokylook-timeline.zh-CN.png)](assets/smokylook-timeline.zh-CN.png)
 
-*本地 GUI 截图，仅供展示。公开版提供命令行和 Python 库。[商丘站照片及数据](https://phenocam.nau.edu/webcam/sites/shangqiu/)来自 PhenoCam Network 和南京大学 ESSI，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。照片已缩放，曲线已重绘。*
+*本地 GUI 静态预览，公开版提供命令行和 Python 库。数据与照片来自 [PhenoCam Network](https://phenocam.nau.edu/webcam/sites/smokylook/) 和[美国国家公园管理局空气资源项目](https://www.nps.gov/AirWebCams/GRSM)，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。照片已缩放，曲线已重绘。*
 
-**绿度接近，田间景象却不同。** 2018 年 4 月 5 日和 8 月 3 日，逐日绿度（GCC）的第 90 百分位分别为 0.43412 和 0.43140。对照照片，4 月的绿色覆盖较均匀，8 月已能辨认出植株行列。导出时保留观测区域、日期和正午照片文件名，方便从曲线回到现场核对。
+**先看缺口，再看季节变化。** 2008 年底至 2009 年年中连续缺测 171 天，2009 年只有 190 个有效日。中图底纹标出的 2020 年有 361 个有效日。对照六张照片，可以看到林冠在 4 月到 5 月间迅速转绿，10 月已染上橙色。同一天即使多个图像观测区域（ROI）都有数据，站点也只计一天。
 
-[复现九个年度的覆盖统计与六张照片核验 →](docs/SHANGQIU.md)
+[查看选站依据、逐年覆盖统计与六张照片的核验结果 →](docs/LOOK_ROCK.md)
 
 ## 快速开始
 
-使用 [uv](https://docs.astral.sh/uv/) 和 Python 3.11 或更高版本。商丘站 Network 示例无需登录。先下载日表和 ROI 文件，再按需取回照片。
+使用 [uv](https://docs.astral.sh/uv/) 和 Python 3.11 或更高版本。本例无需登录。先下载覆盖 2000–2022 年的 6 份日表，合计约 5 MB。照片可按需取回。
 
 ```sh
 git clone https://github.com/ottoKae/PhenoCam-GRiTS.git
 cd PhenoCam-GRiTS
-uv run --locked phenocam-grits plan --source network --site shangqiu --start-date 2018-01-01 --end-date 2026-12-25 --products gcc_1day roi
+uv run --locked phenocam-grits plan --source network --site smokylook --start-date 2000-01-01 --end-date 2022-12-31 --products gcc_1day
 ```
 
 核对文件数 `file_count`、已知字节数 `known_size_bytes`、未知大小项 `unknown_size_count` 和警告。将 `TABLE_PLAN` 换成返回的 `plan_id`，全程使用同一个数据目录。
 
 ```sh
 uv run --locked phenocam-grits download TABLE_PLAN
-uv run --locked phenocam-grits timeline --source network --site shangqiu --start-date 2018-01-01 --end-date 2026-12-25
+uv run --locked phenocam-grits timeline --source network --site smokylook --start-date 2000-01-01 --end-date 2022-12-31
 ```
 
-打开 `timeline` 返回的 `directory`。每次运行都会在 `exports/network/shangqiu/timeline/` 下新建独立目录。
+打开 `timeline` 返回的 `directory`。每次运行都会在 `exports/network/smokylook/timeline/` 下新建独立目录。
 
 | 文件 | 可以查看什么 |
 |---|---|
 | `coverage.csv` | 按年、月统计的站点有效日数，以及每年多区域同时观测的天数 |
 | `daily.csv` | 每个区域逐日的原始绿度、质量标记、正午绿度和照片文件名 |
-| `run.json` | 数据来源、起止日期、记录数和每张输入日表的 SHA-256 校验值 |
+| `run.json` | 数据来源、起止日期、记录数、各日表的质控字段覆盖数与 SHA-256 校验值 |
 
 默认目录为用户主目录下的 `phenocam-grits-data`。可设置 `PHENOCAM_DATA_ROOT`，或在子命令前加 `--data-root 路径`。重跑同一计划会复用校验通过的文件，未完成的单个文件会重新下载。新建 Network 计划会刷新上游可能更新的表格和 ROI 文件。
 
 ## 核验照片
 
-每隔 60 天抽取一张正午照片。将 `PHOTO_PLAN` 换成本次新计划的编号。脚本读取本地原件，为每张照片选择当时生效的掩膜。
+每隔 52 天抽取一张正午照片，取回图中的六张照片和落叶阔叶林区域（`DB_3000`）的配套文件。将 `PHOTO_PLAN` 换成新的 `plan_id`，再用已下载的日表导出 2020 年全年曲线。
 
 ```sh
-uv run --locked phenocam-grits plan --source network --site shangqiu --roi AG_1000 --start-date 2018-02-04 --end-date 2018-12-01 --products images --image-mode midday --image-step-days 60
+uv run --locked phenocam-grits plan --source network --site smokylook --roi DB_3000 --start-date 2020-02-10 --end-date 2020-10-27 --products roi images --image-mode midday --image-step-days 52
 uv run --locked phenocam-grits download PHOTO_PLAN
-uv run --locked python examples/shangqiu.py
+uv run --locked phenocam-grits process --source network --site smokylook --roi DB_3000 --start-date 2020-01-01 --end-date 2020-12-31
 ```
 
-10 月 2 日的日表汇总了 40 张照片，逐日 P90 为 **0.37639**。官方正午绿度为 **0.37263**，由同名照片重算得 **0.37262**。六张照片与对应正午值的最大绝对差为 **0.00003973**。[连续六天对照图](assets/shangqiu.zh-CN.svg)展示了两种绿度统计量的区别。
+`process` 导出 366 行，其中 **361 天有效**。在 `greenness.csv` 中找到 5 月 24 日，当天有 12 张照片参与统计，绿色色度坐标（GCC）的第 90 百分位为 **0.43385**，`midday_filename` 对应的单张正午照片绿度为 **0.42707**。两者均来自官方日表。照片与掩膜的宽高比不同，照片仅用于目视核对。
 
-要导出单个区域的 2018 年完整曲线和候选变化时段，可运行
+## 商丘示例
 
-```sh
-uv run --locked phenocam-grits process --source network --site shangqiu --roi AG_1000 --start-date 2018-01-01 --end-date 2018-12-31
-```
-
-`process` 输出 `greenness.csv`、`candidates.json` 和 `run.json`。绿度下降有助于筛选照片。仅凭这六张间隔两个月的照片，无法确定收获日期。
+**从照片像素重算 GCC** 时，可用[商丘站的六张照片和配套掩膜](docs/SHANGQIU.md)。这个农田站点在 2018–2026 年间有 988 个有效观测日。[连续六天对照图](assets/shangqiu.zh-CN.svg)也展示了单张正午照片绿度和逐日 P90 的区别。
 
 ## 选择数据源
 
@@ -98,7 +94,7 @@ uv run --locked phenocam-grits process --source ornl_v3 --site pointreyes --roi 
 
 ## 判读与导出
 
-对同一田块、同一作物季，选择最后一张仍有站立作物的照片和第一张能确认收后裸地的照片。核实当季作物身份，证据不足时先存为待复核。
+在商丘这样的农田站点，针对同一田块、同一作物季，选择最后一张仍有站立作物的照片和第一张能确认收后裸地的照片。核实当季作物身份，证据不足时先存为待复核。
 
 | 字段 | 判读含义 |
 |---|---|
@@ -120,6 +116,8 @@ uv run --locked phenocam-grits export-labels --source network --site shangqiu --
 
 ## 文档与引用
 
-[使用说明](docs/USAGE_ZH.md) · [判读规则](docs/HARVEST_PROTOCOL_ZH.md) · [实测与限制](docs/VALIDATION.md) · [开发与测试](docs/DEVELOPMENT.md) · [隐私与安全](SECURITY.md) · [版本记录](CHANGELOG.md)
+- **获取与处理** · [Look Rock 长时序](docs/LOOK_ROCK.md) · [商丘多年案例](docs/SHANGQIU.md) · [命令行使用说明](docs/USAGE_ZH.md)
+- **结果与判读** · [实测与限制](docs/VALIDATION.md) · [照片判读规则](docs/HARVEST_PROTOCOL_ZH.md)
+- **开发与维护** · [开发与测试](docs/DEVELOPMENT.md) · [隐私与安全](SECURITY.md) · [版本记录](CHANGELOG.md)
 
 项目代码采用 [MIT 许可](LICENSE)。使用照片和观测数据时请遵守 [PhenoCam 署名要求](https://phenocam.nau.edu/webcam/fairuse_statement/)。首次裸地判读参考 [Xu 与 Zhu 的研究](https://doi.org/10.1016/j.rse.2026.115649)。

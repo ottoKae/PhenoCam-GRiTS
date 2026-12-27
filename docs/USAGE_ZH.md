@@ -33,7 +33,7 @@ uv run --locked phenocam-grits query --source network --site shangqiu --start-da
 | `images` | 照片。Network 直接取回单张文件，ORNL 下载并保留整月包 |
 | `transition_dates` | 若上游提供，则下载物候转折日期表，仅供本地查阅 |
 
-Network 的 `midday` 取官方正午列表。ORNL 的 `midday` 从包内选择当地时间最接近 12 点的 RGB 文件，两者可能不同。核对日表的 `midday_gcc` 时，必须逐一匹配 `midday_filename`。使用 `--image-mode all` 可以提取全部时次，Network 单次限制在 31 天以内。使用 `--image-step-days 3` 可从起始日每隔三天取样，间隔内的缺口仍然保留。
+Network 的 `midday` 取官方正午列表。ORNL 的 `midday` 从包内选择当地时间最接近 12 点的 RGB 文件，两者可能不同。核对日表的 `midday_gcc` 时，必须逐一匹配 `midday_filename`。使用 `--image-mode all` 可以提取全部时次，Network 每次最多选 31 天，每个选中日最多 200 张。规划时每个涉及的月份只解析一次。使用 `--image-step-days 3` 可从起始日每隔三天取样，间隔内的缺口仍然保留。
 
 ## 认证与续跑
 
@@ -46,6 +46,10 @@ uv run --locked --extra earthdata phenocam-grits download V3_PLAN_ID
 
 `login` 委托 earthaccess 交互登录并保存本机凭据。后续下载可读取个人 netrc，或使用环境中的 `EARTHDATA_USERNAME` 和 `EARTHDATA_PASSWORD`。已设置的 `EARTHDATA_TOKEN` 优先用于 NASA 受保护文件。过期时请更新或移除该变量。每位用户分别配置。
 
+### Look Rock 站的长期覆盖
+
+[Look Rock 案例](LOOK_ROCK.md)展示了如何只用 6 份日表统计 2000–2022 年的有效观测日，再按需提取 2020 年的 6 张正午照片。用 `timeline` 查看全站逐年覆盖，用 `process --roi DB_3000` 查看单一区域的绿度。原始照片与掩膜宽高比不同，若要从照片重算绿度，请使用下面的商丘案例。
+
 ### 商丘站的多年时序
 
 ```sh
@@ -56,7 +60,7 @@ uv run --locked phenocam-grits timeline --source network --site shangqiu --start
 
 首次运行请替换 `TABLE_PLAN`。省略 `--roi` 可统计本站本地所有逐日表。程序逐张核对 SHA-256，按日期和区域保留观测，按站点和日期去重计数。可附加 `--roi AG_1000` 查看单个区域。没有可用观测时状态为 `empty`。未下载日表、同一区域出现多份日表、日期重复或校验失败时停止并报告原因。
 
-详见[商丘多年案例](SHANGQIU.md)，包括分年分月统计、正午照片抽样和有效掩膜核验。
+`daily.csv` 保留 `outlierflag_gcc_90`、`snow_flag` 和 `int_flag`。原表未提供或填为缺失的标志留空，原表的 0 保留为 0。`run.json` 的 `inputs[].qc_values` 分别统计窗口内有值的行数。分析前请对照[商丘多年案例](SHANGQIU.md)核实各表实际提供的质控信息。
 
 ### 商丘站六天的逐日样例
 
@@ -114,7 +118,11 @@ phenocam-grits-data/
 └── annotations/                   # 标签及 exports/ 下的 CSV
 ```
 
-处理时优先使用逐日表，其次使用三日表、逐图统计。建议始终指定 ROI。状态 `empty` 表示有序列文件但本次时间窗无记录，`no_series_file` 表示没有可用序列文件。每次处理都有独立目录，旧结果保留。
+建议用 `--roi` 固定研究区域。每个 ROI 优先使用逐日表，其次为三日表、逐图统计。省略 `--roi` 时，若有多块区域，只有恰好一个区域有可用记录才会自动选取。其余情况请先用 `timeline` 查看日表覆盖，再明确指定区域。缺少输入校验值或文件发生变化时，先重新下载并核对清单。
+
+`process` 支持跨十年以上的时间窗。照片审计仍应按季执行。摘要中的 `rows` 为窗口内总行数，`usable_rows` 为可用行数。`empty` 表示有序列文件但没有可用记录，原始无效行仍保留。`no_series_file` 表示未找到匹配的序列文件。每次导出都会新建独立目录。
+
+`process` 在终端仅显示导出摘要、候选数和警告。`review`、`annotate` 返回精简记录，`audit` 返回审计结果。完整判读和标注保存在本机。终端仍可能显示本机路径、站点和照片文件名，分享前请检查。
 
 ## 搬迁与旧目录
 

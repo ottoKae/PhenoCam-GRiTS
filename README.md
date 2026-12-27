@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/logo.svg" width="224" height="189" alt="PhenoCam-GRiTS"></p>
 <p align="center">
-  <em>Follow a field camera across seasons and years.</em><br>
+  <em>Track vegetation across seasons and years with a fixed camera.</em><br>
   <em>Count days with usable data, trace peaks to photos and export time series by region.</em>
 </p>
 <p align="center"><strong>English</strong> | <a href="README.zh-CN.md">简体中文</a></p>
@@ -14,68 +14,64 @@
   <a href="#data-access"><img src="https://img.shields.io/badge/PhenoCam-Network-236DA9" alt="PhenoCam Network"></a>
   <a href="#data-access"><img src="https://img.shields.io/badge/ORNL%20DAAC-v3.0-624BA3" alt="ORNL DAAC v3.0"></a>
 </p>
-<p align="center"><a href="#shangqiu-example">Shangqiu</a> · <a href="#quick-start">Quick start</a> · <a href="#data-access">Access</a> · <a href="#photo-check">Photo check</a> · <a href="#review-and-export">Export</a></p>
+<p align="center"><a href="#look-rock">Look Rock</a> · <a href="#quick-start">Quick start</a> · <a href="#photo-check">Photo check</a> · <a href="#data-access">Access</a> · <a href="#review-and-export">Export</a></p>
 
 ---
 
-## Shangqiu example
+## Look Rock
 
-**How many days have usable greenness data?** From January 2018 through 25 December 2026, five regions of interest (ROIs) at Shangqiu yielded **1,346 usable daily records on 988 distinct dates**. Multiple regions contributed on 358 dates. The gap from 2022 to 2025 stays visible.
+**Across 23 calendar years, how many days have usable data?** At [Look Rock](https://phenocam.nau.edu/webcam/sites/smokylook/) (`smokylook`) in Great Smoky Mountains National Park, **6,994 of 8,005 days (87.37%)** had a usable greenness measurement between 14 February 2000 and 13 January 2022. Look Rock had the longest station span in the [PhenoCam Network ROI catalogue](https://phenocam.nau.edu/api/roilists/?limit=25000) checked on 27 December 2026.
 
-[![Shangqiu, 2018–2026. Annual green chromatic coordinate profiles and monthly coverage above a 2018 curve with six field photographs, sampled every 60 days.](assets/shangqiu-timeline.png)](assets/shangqiu-timeline.png)
+[![Look Rock, 2000–2022. The annual panels show 190 usable days in 2009 and 361 in 2020. The full GCC time series highlights 2020. Six orange points mark the dates of the midday photographs below.](assets/smokylook-timeline.png)](assets/smokylook-timeline.png)
 
-*Local GUI preview only. The public release includes the command line and Python library. [Photos and data](https://phenocam.nau.edu/webcam/sites/shangqiu/) from PhenoCam Network and Nanjing University (ESSI), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Thumbnails resized and series redrawn.*
+*Static preview of the local GUI. The public release includes the CLI and Python library. [PhenoCam Network](https://phenocam.nau.edu/webcam/sites/smokylook/) and the [National Park Service Air Resources Program](https://www.nps.gov/AirWebCams/GRSM) supplied the data and photos ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Photos resized and curves redrawn.*
 
-**Similar greenness, different views.** On 5 April and 3 August 2018, the daily 90th percentile of the green chromatic coordinate (GCC) was 0.43412 and 0.43140. Compare the even green cover in the April photo with the visible rows and stems in August. The export keeps the ROI, date and exact midday filename together so you can inspect the difference.
+**Read the gaps first.** A 171-day gap across 2008 and 2009 left only 190 usable days in 2009. The shaded band marks 2020, with 361 usable days. The six photos show the canopy greening rapidly from April to May and turning orange in October. Each date counts once, even when several regions of interest (ROIs) overlap.
 
-[Reproduce the nine-year coverage table and six photo checks →](docs/SHANGQIU.md)
+[How we chose the station, counted days and matched six photos →](docs/LOOK_ROCK.md)
 
 ## Quick start
 
-Use [uv](https://docs.astral.sh/uv/) with Python 3.11 or later. This Network example requires no account. Start with daily tables and ROI files, then fetch only the photos you want to check.
+Use [uv](https://docs.astral.sh/uv/) with Python 3.11 or later. No account is required. The six daily tables covering 2000–2022 total about 5 MB. You can add photos later.
 
 ```sh
 git clone https://github.com/ottoKae/PhenoCam-GRiTS.git
 cd PhenoCam-GRiTS
-uv run --locked phenocam-grits plan --source network --site shangqiu --start-date 2018-01-01 --end-date 2026-12-25 --products gcc_1day roi
+uv run --locked phenocam-grits plan --source network --site smokylook --start-date 2000-01-01 --end-date 2022-12-31 --products gcc_1day
 ```
 
 Check `file_count`, `known_size_bytes`, `unknown_size_count` and warnings. Replace `TABLE_PLAN` with the returned `plan_id`. Keep the same data root throughout.
 
 ```sh
 uv run --locked phenocam-grits download TABLE_PLAN
-uv run --locked phenocam-grits timeline --source network --site shangqiu --start-date 2018-01-01 --end-date 2026-12-25
+uv run --locked phenocam-grits timeline --source network --site smokylook --start-date 2000-01-01 --end-date 2022-12-31
 ```
 
-Open the `directory` printed by `timeline`. Each run creates its own folder under `exports/network/shangqiu/timeline/`.
+Open the `directory` printed by `timeline`. Each run creates its own folder under `exports/network/smokylook/timeline/`.
 
 | File | What you can check |
 |---|---|
 | `coverage.csv` | Distinct site days per year and month, plus dates with overlapping ROIs |
 | `daily.csv` | One row per source date and ROI, including quality flags, daily GCC and the midday photo reference |
-| `run.json` | Source, date range, counts and SHA-256 of every input table |
+| `run.json` | Source, dates, counts, available quality flags and SHA-256 per input table |
 
 The default store is `~/phenocam-grits-data`. Set `PHENOCAM_DATA_ROOT` or put `--data-root PATH` before the subcommand. Repeat a plan to reuse verified files. Incomplete files restart from the beginning. A new Network plan refreshes mutable tables and ROI assets.
 
 ## Photo check
 
-Fetch the six highlighted photos at 60-day intervals. Substitute the new plan ID for `PHOTO_PLAN`. The script reads local files and selects the active ROI mask at each photo's timestamp.
+Fetch just the six midday photos shown above, 52 days apart, and the ROI files for the deciduous forest (`DB_3000`). Replace `PHOTO_PLAN` with the new `plan_id`. Then export the full 2020 curve from the daily tables you already have.
 
 ```sh
-uv run --locked phenocam-grits plan --source network --site shangqiu --roi AG_1000 --start-date 2018-02-04 --end-date 2018-12-01 --products images --image-mode midday --image-step-days 60
+uv run --locked phenocam-grits plan --source network --site smokylook --roi DB_3000 --start-date 2020-02-10 --end-date 2020-10-27 --products roi images --image-mode midday --image-step-days 52
 uv run --locked phenocam-grits download PHOTO_PLAN
-uv run --locked python examples/shangqiu.py
+uv run --locked phenocam-grits process --source network --site smokylook --roi DB_3000 --start-date 2020-01-01 --end-date 2020-12-31
 ```
 
-On 2 October, the daily P90 across 40 photos was **0.37639**. The official midday value was **0.37263**. Recomputing GCC from the exact midday photo gave **0.37262**. Across the six dates, the largest absolute difference from the midday records was **0.00003973**. See the [six-day comparison](assets/shangqiu.svg) for a closer look at daily and midday values.
+`process` exported 366 rows, including **361 usable days**. Look up 24 May in `greenness.csv`. The daily 90th percentile of the green chromatic coordinate (GCC) was **0.43385** across 12 selected images. The single photo named in `midday_filename` has a published midday GCC of **0.42707**. These values come from the Network table. The photos and mask differ in aspect ratio, so we use the photos for visual checks only.
 
-To export the full 2018 curve and candidate changes for one ROI, run
+## Shangqiu example
 
-```sh
-uv run --locked phenocam-grits process --source network --site shangqiu --roi AG_1000 --start-date 2018-01-01 --end-date 2018-12-31
-```
-
-`process` writes `greenness.csv`, `candidates.json` and `run.json`. A drop in greenness can guide photo selection. The six widely spaced photos alone cannot establish a harvest date.
+To **recompute GCC from pixels**, try [Shangqiu’s six matched photos and masks](docs/SHANGQIU.md). This crop site has 988 usable dates across 2018–2026. The [six-day comparison](assets/shangqiu.svg) also shows why a midday value can differ from the daily P90.
 
 ## Data access
 
@@ -98,7 +94,7 @@ If Network returns HTTP 503 or 429, allow time for recovery. `local-sites` and `
 
 ## Review and export
 
-Record the last standing crop and the first visible post-harvest bare ground for the same field and season. Verify the crop for that season. Leave incomplete cases pending.
+For crop sites such as Shangqiu, record the last standing crop and the first visible post-harvest bare ground for the same field and season. Verify the crop for that season. Leave incomplete cases pending.
 
 | Field | Meaning |
 |---|---|
@@ -120,6 +116,8 @@ The default CSV omits reviewer IDs, notes, local paths and nested evidence. Chec
 
 ## Documentation and credits
 
-[Validation](docs/VALIDATION.md) · [Development and testing](docs/DEVELOPMENT.md) · [Usage in Chinese](docs/USAGE_ZH.md) · [Review protocol in Chinese](docs/HARVEST_PROTOCOL_ZH.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
+- **Use the data** · [Look Rock timeline](docs/LOOK_ROCK.md) · [Shangqiu walkthrough](docs/SHANGQIU.md) · [CLI guide in Chinese](docs/USAGE_ZH.md)
+- **Interpret the results** · [Validation and limits](docs/VALIDATION.md) · [Photo review protocol in Chinese](docs/HARVEST_PROTOCOL_ZH.md)
+- **Maintain the software** · [Development and tests](docs/DEVELOPMENT.md) · [Privacy and security](SECURITY.md) · [Changes](CHANGELOG.md)
 
 The [MIT license](LICENSE) covers project code. Follow the [PhenoCam attribution policy](https://phenocam.nau.edu/webcam/fairuse_statement/) for data and photographs. The [review protocol](https://doi.org/10.1016/j.rse.2026.115649) informs the first-bare criterion.

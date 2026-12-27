@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0-rc.3 (2026-12-27)
+
+Python package version `0.1.0rc3`. Existing data directories remain usable. See the [Look Rock case](docs/LOOK_ROCK.md) for coverage checks, daily table checksums and six photo dates.
+
+- Feature Look Rock’s 2000–2022 station timeline in both READMEs. Keep Shangqiu as the pixel-level check.
+- Follow same-host HTTP pagination links over HTTPS when the Network catalogue spans multiple pages.
+- Restrict published documentation and figures to reviewed paths. Check that private reports, local settings and data stay out of the release.
+- Select a single active ROI using the requested dates. Ambiguous exports require `--roi`. Check input hashes and report `usable_rows` separately. Long exports no longer run the photo review calendar. Reject duplicate daily records and require text reviewer IDs for first-bare references.
+- Preserve missing and explicit zero quality flags in `timeline` and count supplied flags by input.
+- Keep the previous complete catalogue when a later page fails. Parse each month once for all-frame plans. Verify reused files without rewriting the original receipt.
+- Print concise CLI results for processing and photo reviews. Keep raw upstream contact records out of catalogues, queries and plans. Scripts consuming full CLI JSON should use the exported files or the Python API.
+- Write CSV files with the standard library and remove the pandas dependency.
+
 ## 0.1.0-rc.2
 
 Python package version `0.1.0rc2`. Existing data directories remain usable. Use a fresh clone for the new public history. Save local changes and observations before replacing a checkout.

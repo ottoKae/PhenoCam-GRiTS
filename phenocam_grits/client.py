@@ -1,13 +1,12 @@
-"""Read-only discovery for the PhenoCam network and the frozen ORNL v2 release.
+"""Read-only discovery for the PhenoCam Network and ORNL v2 and v3 archives.
 
-Network products are provisional, including files whose dates fall before 2019.
-This module never substitutes them for the curated DOI 1674/1689 products. Image
-URLs come from the server's image catalogue, not inferred sampling timestamps.
+Network products are provisional. Each ORNL version is requested explicitly.
+Image URLs come from the server's catalogue.
 """
 from __future__ import annotations
 
 from calendar import monthrange
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from hashlib import sha256
 from html.parser import HTMLParser
 import json
@@ -288,7 +287,8 @@ class PhenoCamClient:
             raise DiscoveryError(f"{urlsplit(url).hostname} 元数据请求失败 ({status}){hint}") from exc
 
     def _json(self, url: str, params: dict | None = None, refresh: bool = False,
-              *, snapshot_times: list[float] | None = None) -> Any:
+              *, snapshot_times: list[float] | None = None,
+              pending: list[tuple[Path, dict]] | None = None) -> Any:
         key = sha256(json.dumps([url, params], sort_keys=True).encode()).hexdigest()
         path = self.cache_dir / f"{key}.json" if self.cache_dir else None
         if path and not refresh and path.is_file():
@@ -309,29 +309,36 @@ class PhenoCamClient:
         except ValueError as exc:
             raise DiscoveryError(f"Expected JSON metadata from {url}; received a non-JSON page") from exc
         if path:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            # Concurrent readers may occasionally miss a write; network data wins.
-            tmp = path.with_suffix(f".{time.time_ns()}.tmp")
-            tmp.write_text(json.dumps({"fetched_unix": time.time(), "url": response.url,
-                                       "data": data}, ensure_ascii=False), encoding="utf-8")
-            tmp.replace(path)
+            payload = {"fetched_unix": time.time(), "url": response.url, "data": data}
+            if pending is None:
+                self._write_cache(path, payload)
+            elif not pending:
+                pending.append((path, payload))
         return data
+
+    @staticmethod
+    def _write_cache(path: Path, payload: dict) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(f".{time.time_ns()}.tmp")
+        tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(path)
 
     def _pages(self, url: str, params: dict | None = None, *, refresh: bool = False,
                max_records: int = 25000, snapshot_times: list[float] | None = None) -> list[dict]:
         rows: list[dict] = []
         seen: set[str] = set()
         origin = urlsplit(url).netloc
+        pending = []
         for _ in range(300):
             if url in seen or urlsplit(url).netloc != origin or urlsplit(url).scheme != "https":
                 raise DiscoveryError("Invalid or looping metadata pagination URL")
             seen.add(url)
-            data = self._json(url, params, refresh=refresh, snapshot_times=snapshot_times)
+            if not pending:
+                offset = len(rows)  # Older caches may hold one file per page.
+            data = self._json(url, params, refresh=refresh or bool(pending),
+                              snapshot_times=snapshot_times, pending=pending)
             if isinstance(data, list):
-                rows.extend(data)
-                if len(rows) > max_records:
-                    raise DiscoveryError("Catalogue exceeds configured metadata limit")
-                return rows
+                data = {"results": data}
             if not isinstance(data, dict) or not isinstance(data.get("results"), list):
                 raise DiscoveryError("Unexpected paginated catalogue format")
             rows.extend(data["results"])
@@ -339,8 +346,17 @@ class PhenoCamClient:
                 raise DiscoveryError("Catalogue exceeds configured metadata limit")
             next_url = data.get("next")
             if not next_url:
+                # A failed later page must leave the last complete snapshot available.
+                if pending:
+                    path, payload = pending[0]
+                    payload["data"] = rows[offset:]
+                    self._write_cache(path, payload)
                 return rows
-            url, params = urljoin(url, next_url), None
+            link = urlsplit(urljoin(url, next_url))
+            # The Network sometimes emits same-host pagination links with an HTTP scheme.
+            if link.netloc == origin and link.scheme == "http":
+                link = link._replace(scheme="https")
+            url, params = link.geturl(), None
         raise DiscoveryError("Catalogue pagination exceeded 300 pages")
 
     def list_sites(self, refresh: bool = False) -> list[dict]:
@@ -411,23 +427,28 @@ class PhenoCamClient:
                              "shorten dates or increase step_days/max_images explicitly")
         return assets
 
-    def daily_images(self, site: str, day: str | date, *, max_images: int = 200) -> list[dict]:
-        """List all actually available RGB frames for one camera-local date."""
+    def daily_images(self, site: str, day: str | date, *, end: str | date | None = None,
+                     step_days: int = 1, max_images: int = 200) -> list[dict]:
+        """Read each selected month once. Keep the image cap per local day."""
         site = _site(site)
-        selected = date.fromisoformat(str(day))
-        if max_images < 1:
-            raise ValueError("max_images must be positive")
-        data = self._json(f"{BASE_URL}/api/siteimagelist/{site}/{selected:%Y/%m}/")
-        if not isinstance(data, dict) or not isinstance(data.get("imagelist"), list):
-            raise DiscoveryError("Unexpected monthly image catalogue format")
-        assets = {}
-        for url in data["imagelist"]:
-            asset = image_asset(url, site)
-            if asset and asset["date"] == selected.isoformat():
-                assets[asset["url"]] = asset
-        if len(assets) > max_images:
-            raise ValueError(f"Day contains {len(assets)} images, above limit {max_images}")
-        return sorted(assets.values(), key=lambda a: a["timestamp"])
+        first, last = _dates(day, day if end is None else end)
+        if step_days < 1 or max_images < 1:
+            raise ValueError("step_days and max_images must be positive")
+        if (last - first).days > 30:
+            raise ValueError("全部时次影像请按不超过 31 天的窗口查询；年度浏览请选择每日正午")
+        selected = {(first + timedelta(days=i)).isoformat(): {} for i in range(0, (last - first).days + 1, step_days)}
+        for month in sorted({day[:7] for day in selected}):
+            data = self._json(f"{BASE_URL}/api/siteimagelist/{site}/{month.replace('-', '/')}/")
+            if not isinstance(data, dict) or not isinstance(data.get("imagelist"), list):
+                raise DiscoveryError("Unexpected monthly image catalogue format")
+            for url in data["imagelist"]:
+                asset = image_asset(url, site)
+                if asset and asset["date"] in selected and asset["date"].startswith(month):
+                    frames = selected[asset["date"]]
+                    frames[asset["url"]] = asset
+                    if len(frames) > max_images:
+                        raise ValueError(f"Day contains {len(frames)} images, above limit {max_images}")
+        return sorted((item for frames in selected.values() for item in frames.values()), key=lambda a: a["timestamp"])
 
     def query_v3_granules(self, product: str, site: str, start: str, end: str) -> dict:
         """Resolve v3 by DOI and select exact site files using CMR GranuleUR."""

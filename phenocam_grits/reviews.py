@@ -14,6 +14,7 @@ import uuid
 from .downloads import atomic_json, image_timestamp, safe_name, utc_now
 
 
+MAX_AUDIT_SPAN_DAYS = 3660
 REVIEW_STATES = {"standing_crop", "harvest_in_progress", "post_harvest_bare", "unclear"}
 METHOD = "xu_zhu_2026_first_bare"
 PAPER_DOI = "10.1016/j.rse.2026.115649"
@@ -70,7 +71,7 @@ class ReviewStore:
 
 def audit_reviews(images, reviews, start_date, end_date):
     first, last = date.fromisoformat(start_date), date.fromisoformat(end_date)
-    if first > last or (last - first).days > 3660:
+    if first > last or (last - first).days > MAX_AUDIT_SPAN_DAYS:
         raise ValueError("日历审计范围必须有序且不超过 10 年")
     by_day = defaultdict(list)
     for image in images:

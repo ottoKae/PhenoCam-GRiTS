@@ -33,7 +33,7 @@ _SHARE_FIELDS = [
 ]
 
 
-def _share_row(record):
+def share_row(record):
     # Do not serialize arbitrary extra fields, free text, nested evidence or signed URLs.
     result = {}
     for key in _SHARE_FIELDS:
@@ -120,7 +120,10 @@ def validate_annotation(record: Mapping[str, Any]) -> dict[str, Any]:
             raise ValueError("首次裸地参考日期必须等于首次收后证据的当地日期")
         if result["status"] == "not_harvest" and result["reference_date"]:
             raise ValueError("非收获记录不能填写收获参考日期")
-        result["reviewer"] = str(record.get("reviewer") or "").strip()
+        reviewer = record.get("reviewer")
+        if reviewer is not None and not isinstance(reviewer, str):
+            raise ValueError("判读者必须为文本")
+        result["reviewer"] = (reviewer or "").strip()
         result["season_id"] = safe_name(record.get("season_id") or "season_1")
         result["crop_identity_confirmed"] = record.get("crop_identity_confirmed") is True
         if result["status"] == "confirmed":
@@ -205,7 +208,7 @@ class AnnotationStore:
             writer.writeheader()
             for record in records:
                 if share:
-                    writer.writerow(_share_row(record))
+                    writer.writerow(share_row(record))
                     continue
                 writer.writerow({key: json.dumps(value, ensure_ascii=False, allow_nan=False)
                                  if isinstance(value, (dict, list)) else value

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date
 import csv
 import json
 from pathlib import Path
@@ -13,7 +13,7 @@ from .annotations import AnnotationStore, validate_annotation
 from .client import DiscoveryError, PhenoCamClient
 from .downloads import Downloader, atomic_json, extract_images, image_timestamp, safe_name, sha256, utc_now
 from .processing import load_series, detect_candidates
-from .reviews import METHOD, ReviewStore, audit_reviews
+from .reviews import MAX_AUDIT_SPAN_DAYS, METHOD, ReviewStore, audit_reviews
 from .samples import build_site_year_candidates, candidate_rows_to_csv
 from .storage import load_manifest, save_manifest, site_dir
 
@@ -23,6 +23,11 @@ PRODUCT_KINDS = {
     "gcc_1day": {"gcc_1day"}, "gcc_3day": {"gcc_3day"}, "roistats": {"roistats"},
     "roi": {"roi_definition", "roi_mask", "roi_overlay"}, "transition_dates": {"transition_dates"},
 }
+
+
+def _public_metadata(row):
+    """Keep normalized fields without forwarding the upstream contact record."""
+    return {key: value for key, value in row.items() if key != "raw"}
 
 
 class Pipeline:
@@ -69,7 +74,7 @@ class Pipeline:
             except (DiscoveryError, KeyError, ValueError, TypeError, OSError, OverflowError):
                 raise error
             snapshot = {"cached": True, "stale": True, "fetched_at": fetched, "warning": str(error)}
-        return {"sites": [{**s, "lat": s.get("latitude"), "lon": s.get("longitude"),
+        return {"sites": [{**_public_metadata(s), "lat": s.get("latitude"), "lon": s.get("longitude"),
                            "veg_type": s.get("vegetation_type"), "start_date": s.get("date_first"),
                            "end_date": s.get("date_last")} for s in sites],
                 "source": "PhenoCam Network 站点目录", **snapshot}
@@ -178,8 +183,9 @@ class Pipeline:
                 warnings.append("ORNL 已限制 v2.0 文件访问。建议单独查询 v3.0，版本不会自动替换。")
             warnings.append("ROI 和文件以当前归档版本为准。地图上的实时站点信息仅供定位。")
         result = {"site": site, "source": source, "start_date": start, "end_date": end,
-                  "metadata": metadata, "rois": rois, "assets": assets, "warnings": warnings,
-                  "collections": collections, "queried_at": utc_now()}
+                  "metadata": _public_metadata(metadata), "rois": [_public_metadata(r) for r in rois],
+                  "assets": assets, "warnings": warnings,
+                  "collections": [_public_metadata(c) for c in collections], "queried_at": utc_now()}
         self.queries[(site, source, start, end)] = result
         atomic_json(self.root / "queries" / f"{source}_{site}.json", result)
         return result
@@ -204,11 +210,7 @@ class Pipeline:
             if source == "network" and mode == "midday":
                 assets.extend(self.client.midday_images(site, start, end, step_days=step, max_images=732))
             elif source == "network":
-                start_day, end_day = date.fromisoformat(start), date.fromisoformat(end)
-                if (end_day - start_day).days > 30:
-                    raise ValueError("全部时次影像请按不超过 31 天的窗口查询；年度浏览请选择每日正午")
-                for offset in range(0, (end_day - start_day).days + 1, step):
-                    assets.extend(self.client.daily_images(site, (start_day + timedelta(days=offset)).isoformat(), max_images=200))
+                assets.extend(self.client.daily_images(site, start, end=end, step_days=step, max_images=200))
             else:
                 discover = self.client.query_v3_granules if source == "ornl_v3" else self.client.query_v2_granules
                 imagery = discover(product="imagery", site=site, start=start, end=end)
@@ -217,16 +219,17 @@ class Pipeline:
                 assets.extend(imagery["assets"])
                 warnings.extend(imagery.get("warnings", []))
                 warnings.append("归档照片按整月下载，缩短到同一月内的几天不会减少下载量。")
-        files = []
+        by_name = {}
         seen = set()
         for asset in assets:
             name = safe_name(asset["filename"])
             if asset["url"] in seen:
                 continue
-            if any(f["filename"] == name for f in files):
+            if name in by_name:
                 raise ValueError("不同 URL 出现同名文件，需核查数据版本")
             seen.add(asset["url"])
-            files.append({**asset, "filename": name})
+            by_name[name] = {**asset, "filename": name}
+        files = list(by_name.values())
         if not files:
             raise ValueError("未发现可下载文件。请检查 ROI、日期及数据源。" + " ".join(warnings))
         missing = [p for p in products if p != "images" and not any(f.get("kind") in PRODUCT_KINDS[p] for f in files)]
@@ -301,9 +304,11 @@ class Pipeline:
                         job["reused_files"] += 1
                     else:
                         job["downloaded_bytes"] += receipt["size_bytes"]
-                    receipt.update({"source": plan["source"], "plan_id": plan["plan_id"]})
-                    manifest["files"][name] = receipt
-                    save_manifest(dest, manifest)
+                    # Reuse is a job statistic. Preserve the receipt of the original transfer.
+                    if not receipt["reused"] or manifest.get("schema_version") != 2:
+                        receipt.update({"source": plan["source"], "plan_id": plan["plan_id"]})
+                        manifest["files"][name] = receipt
+                        save_manifest(dest, manifest)
                     if name.lower().endswith(".tar.gz"):
                         if (dest / "images").resolve() != dest / "images":
                             raise ValueError("解压目录不能重定向")
@@ -312,8 +317,10 @@ class Pipeline:
                                                    previous=manifest["images"], archive_sha256=receipt["sha256"])
                         for entry in extracted:
                             job["reused_images" if entry["reused"] else "extracted_images"] += 1
-                            manifest["images"][entry["filename"]] = {**entry, "source": plan["source"], "url": asset["url"]}
-                        save_manifest(dest, manifest)
+                            if not entry["reused"]:
+                                manifest["images"][entry["filename"]] = {**entry, "source": plan["source"], "url": asset["url"]}
+                        if any(not entry["reused"] for entry in extracted):
+                            save_manifest(dest, manifest)
                 except Exception as exc:
                     job["errors"].append({"filename": name, "message": str(exc)[:1000]})
                     if isinstance(exc, PermissionError):
@@ -332,7 +339,7 @@ class Pipeline:
             job["finished_at"] = utc_now()
             atomic_json(self.root / "jobs" / f"{job_id}.json", job)
 
-    def local(self, params):
+    def local(self, params, *, for_export=False):
         site, source, start, end, roi = self.parameters(params)
         manifest = self.manifest(source, site)
         files = list(manifest["files"].values())
@@ -342,6 +349,47 @@ class Pipeline:
             if stamp and start <= stamp[:10] <= end and Path(entry["path"]).is_file():
                 images.append({**entry, "date": stamp[:10], "timestamp": stamp})
         images.sort(key=lambda item: item["timestamp"])
+        priority = {"gcc_1day": 0, "gcc_3day": 1, "roistats": 2}
+        eligible = [f for f in files if f.get("kind") in priority and (not roi or f.get("roi_id") == roi)]
+        eligible.sort(key=lambda f: (priority[f["kind"]], f["filename"]))
+        # Use one product per ROI. A historical ROI can be empty in the requested window.
+        tables = {}
+        for entry in eligible:
+            key = entry.get("roi_id") or ""
+            if key not in tables:
+                tables[key] = entry
+            elif tables[key]["kind"] == entry["kind"]:
+                raise ValueError(f"{key} 有多份同类绿度表，请核对站点清单。")
+        series, chosen, warnings = [], None, []
+        active = []
+        for key, entry in tables.items():
+            path = Path(entry["path"])
+            # Legacy files without a recorded hash can only be previewed.
+            if not path.is_file() or ((for_export or entry.get("sha256")) and sha256(path) != entry.get("sha256")):
+                raise ValueError(f"绿度文件缺失或与清单校验值不一致：{entry['filename']}")
+            if not entry.get("sha256"):
+                warnings.append(f"缺少校验值，仅供预览：{entry['filename']}")
+            rows = load_series(path, start_date=start, end_date=end, unique_dates=entry["kind"] == "gcc_1day")
+            if any(row["qc_usable"] for row in rows):
+                active.append(key)
+                chosen, series = entry, rows
+                if not for_export:
+                    break
+            elif chosen is None or (rows and not series):
+                chosen, series = entry, rows
+        if for_export and not roi and len(tables) > 1 and len(active) != 1:
+            options = ", ".join(active or tables)
+            raise ValueError(f"无法唯一确定 ROI，请用 --roi 指定 {options} 之一，或用 timeline 查看覆盖。")
+        if chosen and not roi:
+            roi = chosen.get("roi_id") or ""
+            warnings.append("未指定 ROI，当前曲线使用 " + roi)
+        if chosen and not active:
+            warnings.append("所选时段没有通过可用质控条件的绿度记录。")
+        result = {"site": site, "source": source, "roi": roi, "images": images, "series": series,
+                  "candidates": detect_candidates(series), "series_file": chosen, "warnings": warnings}
+        if for_export:
+            return result
+
         roi_assets = []
         roi_definitions = []
         for entry in files:
@@ -353,49 +401,36 @@ class Pipeline:
                             definition = {str(k).strip(): str(v).strip() for k, v in row.items() if k is not None}
                             definition["roi_id"] = entry.get("roi_id")
                             roi_definitions.append(definition)
-        eligible = [f for f in files if f.get("kind") in {"gcc_1day", "gcc_3day", "roistats"} and
-                    (not roi or f.get("roi_id") == roi) and Path(f["path"]).is_file()]
-        eligible.sort(key=lambda f: ({"gcc_1day": 0, "gcc_3day": 1, "roistats": 2}[f["kind"]], f["filename"]))
-        series, candidates, warnings = [], [], []
-        chosen = eligible[0] if eligible else None
-        if chosen:
-            if not roi:
-                roi = chosen.get("roi_id") or ""
-                warnings.append("未指定 ROI，当前曲线使用 " + roi)
-            series = load_series(chosen["path"], start_date=start, end_date=end)
-            candidates = detect_candidates(series)
-            if not series:
-                warnings.append("所选时段没有绿度记录。")
-        review_data = self._review_data({**params, "roi": roi})
-        return {"site": site, "source": source, "roi": roi, "files": files, "images": images, "series": series,
-                **review_data,
-                "roi_assets": roi_assets, "roi_definitions": roi_definitions,
-                "candidates": candidates, "series_file": chosen,
+        if (date.fromisoformat(end) - date.fromisoformat(start)).days > MAX_AUDIT_SPAN_DAYS:
+            warnings.append("时间跨度超过逐日审计范围，请按季查看照片判读。")
+            review_data = {"reviews": [], "review_audit": None}
+        else:
+            review_data = self._review_data({**params, "roi": roi})
+        return {**result, **review_data, "files": files, "roi_assets": roi_assets, "roi_definitions": roi_definitions,
                 "labels": [r for r in self.annotations.list(site=site, roi=roi or None) if r.get("source", "network") == source],
-                "warnings": warnings, "data_root": str(self.root)}
+                "data_root": str(self.root)}
 
     def process(self, params):
         """One explicit export per run. Browsing local data is read-only."""
-        import pandas as pd
-
-        result = self.local(params)
+        result = self.local(params, for_export=True)
         site, source, start, end, _ = self.parameters(params)
         roi = safe_name(result["roi"] or "unspecified")
         out = self.root / "exports" / source / site / roi / f"{start}_{end}" / uuid.uuid4().hex[:12]
         if out.resolve() != out:
             raise ValueError("导出目录不能重定向")
         chosen = result["series_file"]
-        digest = sha256(chosen["path"]) if chosen else None
-        if chosen and chosen.get("sha256") and chosen["sha256"] != digest:
-            raise ValueError("绿度文件与清单校验值不一致")
         out.mkdir(parents=True, exist_ok=False)
-        frame = pd.DataFrame(result["series"]) if result["series"] else pd.DataFrame(columns=["date", "gcc"])
-        frame.to_csv(out / "greenness.csv", index=False, encoding="utf-8-sig")
+        rows = result["series"]
+        with (out / "greenness.csv").open("x", newline="", encoding="utf-8-sig") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(rows[0]) if rows else ["date", "gcc"])
+            writer.writeheader()
+            writer.writerows(rows)
         atomic_json(out / "candidates.json", {"candidates": result["candidates"]})
+        usable = sum(row["qc_usable"] for row in rows)
         summary = {"site": site, "source": source, "roi": roi, "start_date": start, "end_date": end,
-                   "created_at": utc_now(), "rows": len(frame), "images": len(result["images"]),
-                   "status": "ok" if len(frame) else "empty" if chosen else "no_series_file",
-                   "input": chosen["filename"] if chosen else None, "input_sha256": digest}
+                   "created_at": utc_now(), "rows": len(rows), "usable_rows": usable, "images": len(result["images"]),
+                   "status": "ok" if usable else "empty" if chosen else "no_series_file",
+                   "input": chosen["filename"] if chosen else None, "input_sha256": chosen["sha256"] if chosen else None}
         atomic_json(out / "run.json", summary)
         return {**result, "export": {**summary, "directory": str(out)}}
 

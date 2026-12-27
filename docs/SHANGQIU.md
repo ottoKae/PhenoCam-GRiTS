@@ -6,6 +6,8 @@
 
 **同一相机有多少天可用？** 商丘站的 5 个观测区域在时间上有重叠。仅看 2020 年，两块区域各有 82 个有效日，日期完全重合。保留 164 条记录，计算站点覆盖时计 82 天。跨年份比较前还需要确认相机视角和掩膜是否一致。
 
+[2018–2026 timeline and six midday photos](../assets/shangqiu-timeline.png) · [九个年份与六张正午照片](../assets/shangqiu-timeline.zh-CN.png) · [Look Rock 2000–2022](LOOK_ROCK.md)
+
 ## Reproduce the case · 复现步骤
 
 Run the commands from the checkout using one data root. Inspect each plan, then substitute the corresponding `plan_id` for `TABLE_PLAN` or `PHOTO_PLAN`. No account is required for this Network example.
@@ -50,7 +52,11 @@ Snapshot retrieved 2026-12-27. The analysis ends **2026-12-25**. The first table
 
 - `daily.csv` retains one row per ROI and date present in the source, with `gcc_90`, quality flags, image count and the midday reference. Each of the 790 excluded rows in this snapshot had a zero image count and no valid daily GCC.
 - `coverage.csv` counts distinct dates with at least one usable observation. A date with two or more usable ROIs adds one to `overlap_days`. Monthly fields `m01`–`m12` are blank outside the requested months. Zero means the selected period in that month has no usable date.
-- `run.json` records the source, dates, per-table SHA-256 and counts. The Network revises live products. Check these hashes before comparing runs.
+- `run.json` records the source, dates, per-table SHA-256 and counts. For each input, `qc_values` counts rows with a supplied flag, including explicit zeros. The Network revises live products. Check these hashes before comparing runs.
+
+Across all five Network tables, the 2,136 rows have no reported snow or GCC P90 outlier values, and no interpolation column. The usable count reflects only the checks supported by these rows. A blank flag gives no evidence that the corresponding check passed.
+
+本次五张 Network 日表的 `snow_flag` 和 `outlierflag_gcc_90` 全部缺值，表中没有 `int_flag` 列。`qc_values` 只统计有值行数，明确填 0 也计入。**1,346 个有效区域日只通过了数据允许执行的检查**，缺失标志不能当作无雪或无异常的证据。
 
 逐日表保留无效行和原始标志。计数要求 `gcc_90` 为 0–1 内的有限值，并通过可用的异常值、雪、插值、照片数量和太阳高度检查。既不补齐缺测年份，也不跨区域平均。月度统计中的空白表示未选该月，0 表示所选时段内没有有效日。运行记录可用于确认上游是否更新。
 
@@ -82,9 +88,9 @@ In `AG_1000`, the daily 90th percentile of the green chromatic coordinate (GCC) 
 | 2018-10-02 | 0.37639 | 0.37263 | 0.3726222 | 02 |
 | 2018-12-01 | 0.42923 | 0.42157 | 0.4215695 | 02 |
 
-Maximum absolute difference from the published midday values was **0.00003973**. JPEG decoders can introduce small differences. On 2 October the daily table summarizes 40 images. The green curve is a centered seven-day median of usable daily P90 values within the selected year. Missing observations remain gaps. The six photos cannot establish a harvest date.
+Maximum absolute difference from the published midday values was **0.00003973**. JPEG decoders can introduce small differences. On 2 October, `image_count` was 40. It counts images selected for the daily summary. The green curve is a centered seven-day median of usable daily P90 values within the selected year. Missing observations remain gaps. The six photos cannot establish a harvest date.
 
-10 月 2 日的日表汇总了 40 张照片，正午照片只是其中一张。绿色曲线为年内逐日 P90 的居中七天中位数，缺测处断开。六张稀疏样本用于核验绿度，不能确定收获日期。另见[连续六天对照图](../assets/shangqiu.zh-CN.svg)和[逐日判读要求](HARVEST_PROTOCOL_ZH.md)。
+10 月 2 日的 `image_count` 为 40，表示用于当日汇总的照片数。全天实际拍摄数可能更多。绿色曲线为年内逐日 P90 的居中七天中位数，缺测处断开。六张稀疏样本用于核验绿度，不能确定收获日期。另见[连续六天对照图](../assets/shangqiu.zh-CN.svg)和[逐日判读要求](HARVEST_PROTOCOL_ZH.md)。
 
 ## Credits · 来源
 

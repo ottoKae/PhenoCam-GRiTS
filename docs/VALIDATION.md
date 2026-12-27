@@ -4,11 +4,21 @@
 
 The live trials below were run on 2026-12-27 (UTC+8). Findings are specific to the listed camera, date window, source version and local files. Coverage and photo agreement do not establish a harvest date or continuous upstream availability.
 
+## Longest Network record by station span
+
+[Look Rock](LOOK_ROCK.md) ranked first by station span in the Network ROI catalogue. We checked the daily tables for six candidate stations. At Look Rock, 18,599 usable ROI-days cover 6,994 distinct dates from 2000-02-14 to 2022-01-13. The longest gap is 171 days. Six sampled photos matched the published midday filenames. The source mask and photos differ in aspect ratio, so this trial checks coverage and photo identity only.
+
 ## Multi-year Network trial
 
 The [Shangqiu case](SHANGQIU.md) was repeated using an installed CLI wheel and a fresh store. The daily and ROI plan retrieved 22 files (660,127 bytes). A separate six-photo plan retrieved 2,684,675 bytes. On replay all 28 files were reused and both jobs transferred zero new bytes. All SHA-256 values matched a second independent retrieval.
 
 The five daily tables yielded 2,136 rows, 1,346 usable ROI-days, 988 site dates and 358 dates with multiple usable ROIs. The 2018 `AG_1000` export contained 342 rows, including 318 usable days. Matching the six official midday filenames and selecting their two time-specific masks gave a maximum absolute difference of 0.00003973 against `midday_gcc`. These six photos sampled every 60 days differ from the six **consecutive** dates in the earlier trial below.
+
+### How to read the quality flags
+
+The [ORNL DAAC v3 guide](https://data.ornldaac.earthdata.nasa.gov/public/global_vegetation/PhenoCam_V3/comp/PhenoCam_V3.pdf) describes the daily statistics, mask convention and interpolation indicators. Check the actual fields in each source and version. A zero under `inputs[].qc_values` means no values of that flag were available in the requested rows. An explicit zero in `daily.csv` is a supplied value. The Shangqiu Network tables had 790 rows with zero selected images and missing daily GCC. Neither snow nor outlier flags were populated. The other 1,346 ROI-days qualified under the available checks.
+
+A second calculation read the original CSV rows directly, grouped dates by site and used masked RGB channel sums for the exact midday frames. It reproduced all 988 dates, the monthly coverage and the 6 Shangqiu and 15 Point Reyes photo comparisons. Both calculations use the same camera inputs. Agreement checks the implementation and cannot establish field accuracy.
 
 ## Earlier live retrievals
 

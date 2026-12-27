@@ -178,3 +178,37 @@ def test_unauthenticated_login_never_claims_success(monkeypatch, capsys):
         cli.main(["login"])
     assert ex.value.code == 1
     assert "未通过" in capsys.readouterr().err
+
+
+def test_process_cli_summary_omits_private_records(app, capsys):
+    make_table(app)
+    app.annotations.save({"site": "farm", "roi": "AG_1000", "year": 2018, "crop": "wheat",
+                          "reviewer": "local-reader", "notes": "private-field-note"})
+    cli.main(["--data-root", str(app.root), "process", "--site", "farm", "--roi", "AG_1000",
+              "--start-date", "2018-09-01", "--end-date", "2018-09-03"])
+    text = capsys.readouterr().out
+    report = json.loads(text)
+    assert report["export"]["rows"] == 2 and report["export"]["usable_rows"] == 2
+    assert not {"labels", "reviews", "files", "data_root", "series"} & report.keys()
+    assert "local-reader" not in text and "private-field-note" not in text
+
+
+def test_process_requires_a_download_checksum(app):
+    file = make_table(app)
+    path = file.parent.parent / "manifest.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    del data["files"][file.name]["sha256"]
+    atomic_json(path, data)
+    with pytest.raises(ValueError, match="校验"):
+        app.process(params())
+    assert not (app.root / "exports").exists()
+
+def test_cli_annotate_omits_free_text_and_keeps_local_record(app, tmp_path, capsys):
+    path = tmp_path / "label.json"
+    path.write_text(json.dumps({"site": "farm", "roi": "AG_1000", "year": 2018, "crop": "maize",
+                                "reviewer": "local-reader", "notes": "private-field-note"}), encoding="utf-8")
+    cli.main(["--data-root", str(app.root), "annotate", str(path)])
+    report = json.loads(capsys.readouterr().out)
+    assert report["id"] == app.annotations.list()[0]["id"]
+    assert not {"reviewer", "notes", "provenance"} & report.keys()
+    assert app.annotations.list()[0]["notes"] == "private-field-note"

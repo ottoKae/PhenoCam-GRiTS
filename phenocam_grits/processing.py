@@ -13,6 +13,7 @@ import math
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from datetime import date, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 from statistics import median
 from typing import Any, Iterable, Mapping
@@ -132,6 +133,7 @@ def load_series(
     *,
     max_gap_days: int = 3,
     gcc_column: str | None = None,
+    unique_dates: bool = False,
 ) -> list[dict[str, Any]]:
     """Read official daily/3-day/roistats CSVs with ``#`` preambles.
 
@@ -139,7 +141,8 @@ def load_series(
     ``gcc_for_analysis`` excludes source-flagged outliers, snow, interpolation
     gaps, image_count=0, and nighttime roistats. ``gcc_smooth`` is our centered
     median of daily medians (not the official spline), with no gap filling.
-    Prefer gcc_90, then gcc_mean; a missing selected observation stays missing.
+    Prefer gcc_90, then gcc_mean. A missing selected observation stays missing.
+    Use unique_dates for daily tables. Per-frame statistics may repeat dates.
     ``gcc_ratio_of_means`` is distinct from a mean of per-pixel ratios.
     """
     if smooth_window_days < 1 or max_gap_days < 1:
@@ -181,6 +184,10 @@ def load_series(
                        time_basis="camera_local_standard_time")
             rows.append(row)
     rows.sort(key=lambda row: (row["date"], str(row.get("local_std_time") or "")))
+    if unique_dates:
+        for previous, current in pairwise(rows):
+            if current["date"] == previous["date"]:
+                raise ValueError(f"Duplicate daily record in {Path(path).name} on {current['date']}")
     _smooth(rows, smooth_window_days, max_gap_days)
     return rows
 

@@ -87,6 +87,17 @@ def test_pagination_and_correct_roi_filter_parameter():
     assert session.calls[1][1] is None
 
 
+def test_catalogue_upgrades_same_host_http_next_link_to_https():
+    next_page = "/api/cameras/?limit=1000&offset=1000"
+    session = FakeSession([
+        {"results": [{"Sitename": "first"}], "next": "http://phenocam.nau.edu" + next_page},
+        {"results": [{"Sitename": "last"}], "next": None},
+    ])
+    sites = PhenoCamClient(session=session).list_sites()
+    assert [row["site"] for row in sites] == ["first", "last"]
+    assert session.calls[1][:2] == (BASE_URL + next_page, None)
+
+
 def test_external_pagination_is_rejected():
     client = PhenoCamClient(session=FakeSession([{"results": [], "next": "https://evil.invalid/?offset=1"}]))
     with pytest.raises(DiscoveryError, match="pagination"):
@@ -221,3 +232,36 @@ def test_cmr_service_outage_still_uses_official_ornl_catalogue(monkeypatch, fail
     assert result["assets"][0]["source"] == V2_SOURCE
     assert result["discovery_backend"] == "ornl_file_table"
     assert any("unavailable" in warning for warning in result["warnings"])
+
+def test_failed_refresh_keeps_both_pages_of_previous_site_catalogue(tmp_path):
+    next_url = BASE_URL + "/api/cameras/?offset=1"
+    session = FakeSession([
+        {"results": [{"Sitename": "one"}], "next": next_url},
+        {"results": [{"Sitename": "two"}], "next": None},
+        {"results": [{"Sitename": "new"}], "next": next_url},
+    ])
+    client = PhenoCamClient(cache_dir=tmp_path, session=session)
+    assert [s["site"] for s in client.list_sites()] == ["one", "two"]
+    original = client.cached_sites()
+    def interrupted(url, params=None, timeout=None):
+        if url == next_url:
+            raise DiscoveryError("HTTP 503")
+        return FakeResponse(session.responses.pop(0), url=url)
+    session.get = interrupted
+    with pytest.raises(DiscoveryError, match="503"):
+        client.list_sites(refresh=True)
+    assert client.cached_sites() == original
+    assert client.list_sites() == original[0]
+
+
+def test_all_frames_read_each_selected_month_once_and_apply_daily_limit():
+    october = rgb(2).replace("2018/09", "2018/10").replace("_09_", "_10_")
+    monthly = {"imagelist": [rgb(28), rgb(29), rgb(30), rgb(30), rgb(30, "143000")]}
+    session = FakeSession([monthly, {"imagelist": [october]}])
+    client = PhenoCamClient(session=session)
+    images = client.daily_images("farm", "2018-09-28", end="2018-10-02", step_days=2, max_images=2)
+    assert [r["date"] for r in images] == ["2018-09-28", "2018-09-30", "2018-09-30", "2018-10-02"]
+    assert len(session.calls) == 2
+    client = PhenoCamClient(session=FakeSession([monthly]))
+    with pytest.raises(ValueError, match="above limit"):
+        client.daily_images("farm", "2018-09-28", end="2018-09-30", max_images=1)

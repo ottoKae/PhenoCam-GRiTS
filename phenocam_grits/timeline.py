@@ -10,7 +10,10 @@ from .downloads import atomic_json, safe_name, sha256, utc_now
 from .processing import load_series
 
 
-def station_timeline(app, params):
+QC_FIELDS = ("outlierflag_gcc_90", "snow_flag", "int_flag")
+
+
+def station_timeline(app, params, *, include_smooth=False):
     """Read local daily tables only. Count a site date once across overlapping ROIs."""
     site, source, start, end, roi = app.parameters(params)
     tables = {}
@@ -36,15 +39,10 @@ def station_timeline(app, params):
         path = Path(entry["path"])
         if not path.is_file() or sha256(path) != entry.get("sha256"):
             raise ValueError(f"Missing or modified daily table: {entry['filename']}")
-        rows = load_series(path, start_date=start, end_date=end, gcc_column="gcc_90")
-        inputs.append({"roi": key, "filename": entry["filename"], "sha256": entry["sha256"],
-                       "rows": len(rows), "usable_roi_days": sum(r["qc_usable"] for r in rows)})
-        seen = set()
+        rows = load_series(path, start_date=start, end_date=end, gcc_column="gcc_90", unique_dates=True)
+        qc_values = dict.fromkeys(QC_FIELDS, 0)
         for row in rows:
             day = row["date"]
-            if day in seen:
-                raise ValueError(f"Duplicate daily record for {key} on {day}")
-            seen.add(day)
             year = yearly[date.fromisoformat(day).year]
             year["table_rows"] += 1
             if row["qc_usable"]:
@@ -53,11 +51,23 @@ def station_timeline(app, params):
             flags = row["quality_flags"]
             if row["gcc"] is None:
                 flags = [*flags, "missing_gcc_90"]
-            records.append({
+            qc = {name: row.get(name) for name in QC_FIELDS}
+            if qc["snow_flag"] is None:
+                qc["snow_flag"] = row.get("snowflag")
+            for name, value in qc.items():
+                if value is not None:
+                    qc_values[name] += 1
+            record = {
                 "date": day, "roi": key, "gcc_90": row["gcc"], "qc_usable": row["qc_usable"],
                 "quality_flags": "|".join(flags), "midday_gcc": row.get("midday_gcc"),
-                "midday_filename": row.get("midday_filename"), "image_count": row.get("image_count"),
-            })
+                "midday_filename": row.get("midday_filename"), "image_count": row.get("image_count"), **qc,
+            }
+            if include_smooth:
+                record["gcc_smooth"] = row["gcc_smooth"]
+            records.append(record)
+        inputs.append({"roi": key, "filename": entry["filename"], "sha256": entry["sha256"],
+                       "rows": len(rows), "usable_roi_days": sum(r["qc_usable"] for r in rows),
+                       "qc_values": qc_values})
     for day, count in days.items():
         year = yearly[int(day[:4])]
         year["site_days"] += 1
@@ -81,7 +91,7 @@ def export_timeline(app, params):
     if directory.resolve() != directory:
         raise ValueError("Timeline output cannot be redirected")
     directory.mkdir(parents=True, exist_ok=False)
-    fields = ["date", "roi", "gcc_90", "qc_usable", "quality_flags", "midday_gcc", "midday_filename", "image_count"]
+    fields = ["date", "roi", "gcc_90", "qc_usable", "quality_flags", "midday_gcc", "midday_filename", "image_count", *QC_FIELDS]
     for name, columns, values in [("daily.csv", fields, rows),
                                   ("coverage.csv", list(result["yearly"][0]), result["yearly"])]:
         with (directory / name).open("x", newline="", encoding="utf-8-sig") as handle:

@@ -140,3 +140,16 @@ def test_changed_evidence_cannot_retain_old_provenance_checksum(pipeline):
     Image.new("RGB", (3, 3), (250, 10, 20)).save(path)
     with pytest.raises(ValueError):
         pipeline.save_label(record)
+
+def test_catalogue_queries_and_plans_omit_raw_contact_fields(pipeline, monkeypatch):
+    raw = {"contacts": ["private-contact"]}
+    site = {"site": "farm", "vegetation_type": "AG", "raw": raw}
+    monkeypatch.setattr(pipeline.client, "list_sites", lambda refresh: [site], raising=False)
+    monkeypatch.setattr(pipeline.client, "list_rois", lambda site: [{"roi_id": "AG_1000", "raw": raw}])
+    assert "raw" not in pipeline.catalog()["sites"][0]
+    result = pipeline.query(_params())
+    assert "raw" not in result["metadata"] and "raw" not in result["rois"][0]
+    assert "raw" not in pipeline.plan(_params())["metadata"]
+    assert site["raw"] == raw
+    for folder in ("plans", "queries"):
+        assert "private-contact" not in next((pipeline.root / folder).glob("*.json")).read_text(encoding="utf-8")

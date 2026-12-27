@@ -33,6 +33,18 @@ def check(directory, tracked):
     if tracked:
         paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().rstrip("\0").split("\0")
         check_paths("Git", paths, source | {".gitattributes", ".github/workflows/tests.yml"})
+        private = {".env", ".netrc", "token.json", "review.json", "label.json", "harvest_private_a.csv",
+                   "store/network/farm/raw/day.csv", "store/ornl_v3/farm/manifest.json", "store/exports/run.json",
+                   "store/reviews/one.json", "store/annotations/one.json", "docs/local-notes.md",
+                   "docs/ACCEPTANCE_ZH.md", "docs/evidence/log.json", "docs/references/source.md",
+                   "notes.md", ".agents/skills/local/SKILL.md", ".codex/config.toml", ".claude/settings.json",
+                   "private/session.json", "secrets.toml", ".env.local", ".pypirc", "_netrc",
+                   "assets/draft.png", "phenocam_grits/server.py", "phenocam_grits/web/app.js", "start_gui.ps1"}
+        ignored = subprocess.check_output(
+            ["git", "check-ignore", "--no-index", "-z", "--stdin"], cwd=ROOT,
+            input="\0".join([*paths, *sorted(private)]).encode() + b"\0",
+        ).decode().rstrip("\0").split("\0")
+        check_paths("Private paths ignored", ignored, private)
     wheel, = directory.glob("*.whl")
     archive, = directory.glob("*.tar.gz")
     with zipfile.ZipFile(wheel) as package:

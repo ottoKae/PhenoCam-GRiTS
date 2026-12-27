@@ -107,7 +107,10 @@ def test_verified_monthly_download_reuse_and_selective_repair(tmp_path, monkeypa
         photo = Path(result["images"][0]["path"])
         content = photo.read_bytes()
         modified = photo.stat().st_mtime_ns
+        manifest = tmp_path / "ornl_v3" / SITE / "manifest.json"
+        original_receipt = manifest.read_bytes()
         again = finished(app, plan)
+        assert manifest.read_bytes() == original_receipt
         assert again["downloaded_bytes"] == 0 and again["reused_files"] == 2
         assert again["extracted_images"] == 0 and again["reused_images"] == 2
         assert photo.stat().st_mtime_ns == modified

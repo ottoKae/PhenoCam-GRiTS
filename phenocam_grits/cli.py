@@ -5,7 +5,6 @@ import json
 import os
 from pathlib import Path
 import sys
-import time
 
 
 def emit(value):
@@ -103,18 +102,20 @@ def main(argv=None):
             from .timeline import export_timeline
             emit(export_timeline(app, vars(args)))
         elif args.command == "audit":
-            emit(app.list_reviews(vars(args), verify_files=True))
+            audit = app.list_reviews(vars(args), verify_files=True)
+            emit({"review_audit": audit["review_audit"]})
         elif args.command == "process":
-            emit(app.process(vars(args)))
+            result = app.process(vars(args))
+            emit({"export": result["export"], "candidate_count": len(result["candidates"]),
+                  "warnings": result["warnings"]})
         elif args.command == "local-sites":
             emit(app.local_sites())
         elif args.command == "migrate":
             emit(app.migrate(args.source, args.site, args.apply))
         elif args.command == "download":
-            job = app.start_download(args.plan_id)
-            while job["status"] in {"queued", "running"}:
-                time.sleep(1)
-                job = app.job(job["job_id"])
+            with app.executor:
+                job = app.start_download(args.plan_id)
+            job = app.job(job["job_id"])
             emit(job)
             if job["status"] != "completed":
                 sys.exit(1)
@@ -122,7 +123,12 @@ def main(argv=None):
             record = json.loads(args.json_file.read_text(encoding="utf-8-sig"))
             if not isinstance(record, dict):
                 raise ValueError("Expected a JSON object")
-            emit(app.save_review(record) if args.command == "review" else app.save_label(record))
+            if args.command == "review":
+                saved = app.save_review(record)["review"]
+                emit({"review": {key: saved[key] for key in ("id", "site", "roi", "source", "filename", "state")}})
+            else:
+                from .annotations import share_row
+                emit(share_row(app.save_label(record)))
         elif args.command == "export-labels":
             print(app.annotations.export_csv(share=not args.private, site=args.site, roi=args.roi,
                                              year=args.year, source=args.source))

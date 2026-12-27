@@ -60,6 +60,10 @@ Run `review review.json` for each photo, then `audit` on the same local date int
 
 Use `annotate label.json` after checking the evidence. Keep `harvest_date` empty unless you can independently establish the operation date. First-bare references are for validation only. Check field boundaries independently before comparing a camera ROI with satellite pixels.
 
+## Public files and private records
+
+The six public files in `docs/` cover the CLI, Look Rock, Shangqiu, validation, photo interpretation and development. At the repository root, only the two READMEs, the changelog and the security policy are approved Markdown files. Keep original observations, reviewer notes, trial logs and reference copies in private storage. Publish only reviewed figures and reproducible summaries. To add a public guide or illustration, review its contents, allow the exact path in `.gitignore` and include it in the source distribution list in `pyproject.toml`. Check it with `git check-ignore --no-index` and the archive test.
+
 ## Release checks
 
 1. Test the installed wheel outside the checkout and check the bilingual README links and figures. The public interface is the CLI and Python package.

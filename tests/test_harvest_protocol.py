@@ -133,6 +133,14 @@ def test_confirmation_requires_human_reviewer_annual_identity_and_reference_date
         pipeline.save_label(label(**changes))
 
 
+@pytest.mark.parametrize("reviewer", [True, {"name": "unverified"}])
+def test_first_bare_reviewer_must_be_text(pipeline, reviewer):
+    completed_reviews(pipeline)
+    with pytest.raises(ValueError, match="判读者必须为文本"):
+        pipeline.save_label(label(reviewer=reviewer))
+    assert pipeline.annotations.list() == []
+
+
 @pytest.mark.parametrize("reference_date", ["2018-09-02", "2018-09-04", "2019-09-03"])
 def test_reference_date_must_equal_first_postharvest_image_local_date(pipeline, reference_date):
     completed_reviews(pipeline)
@@ -209,10 +217,13 @@ def test_cli_review_and_audit_check_current_image_bytes(pipeline, tmp_path, caps
     root = ["--data-root", str(pipeline.root)]
     main(root + ["review", str(path)])
     saved = json.loads(capsys.readouterr().out)["review"]
+    assert "reviewer" not in saved and "notes" not in saved and "image_url" not in saved
     args = root + ["audit", "--site", "farm", "--roi", "AG_1000", "--start-date", "2018-09-01",
                    "--end-date", "2018-09-03"]
     main(args)
-    audit = json.loads(capsys.readouterr().out)["review_audit"]
+    report = json.loads(capsys.readouterr().out)
+    assert "reviews" not in report
+    audit = report["review_audit"]
     assert audit["valid_review_ids"] == [saved["id"]]
     assert audit["missing_days"] == ["2018-09-03"]
     assert audit["unreviewed_days"] == ["2018-09-02"]
