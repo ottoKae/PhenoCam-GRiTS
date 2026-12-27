@@ -1,0 +1,64 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "phenocam-grits"
+version = "0.1.0rc2"
+description = "Build multi-year PhenoCam greenness series and check them against field photos"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["requests>=2.32,<3", "pandas>=2.2,<4", "numpy>=1.26,<3", "Pillow>=10.4,<13"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+earthdata = ["earthaccess>=0.15,<1"]
+
+[project.scripts]
+phenocam-grits = "phenocam_grits.cli:main"
+
+[project.urls]
+Repository = "https://github.com/ottoKae/PhenoCam-GRiTS"
+Issues = "https://github.com/ottoKae/PhenoCam-GRiTS/issues"
+
+# Explicit file lists keep workstation-only tools and local data out of both archives.
+[tool.hatch.build.targets.wheel]
+only-include = [
+    "phenocam_grits/__init__.py", "phenocam_grits/__main__.py",
+    "phenocam_grits/annotations.py", "phenocam_grits/cli.py",
+    "phenocam_grits/client.py", "phenocam_grits/downloads.py",
+    "phenocam_grits/pipeline.py", "phenocam_grits/processing.py",
+    "phenocam_grits/reviews.py", "phenocam_grits/samples.py",
+    "phenocam_grits/storage.py", "phenocam_grits/timeline.py",
+]
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "phenocam_grits/__init__.py", "phenocam_grits/__main__.py",
+    "phenocam_grits/annotations.py", "phenocam_grits/cli.py",
+    "phenocam_grits/client.py", "phenocam_grits/downloads.py",
+    "phenocam_grits/pipeline.py", "phenocam_grits/processing.py",
+    "phenocam_grits/reviews.py", "phenocam_grits/samples.py",
+    "phenocam_grits/storage.py", "phenocam_grits/timeline.py",
+    ".gitignore", "CHANGELOG.md", "LICENSE",
+    "README.md", "README.zh-CN.md",
+    "SECURITY.md", "assets/logo.svg",
+    "assets/shangqiu-timeline.png", "assets/shangqiu-timeline.zh-CN.png",
+    "assets/shangqiu.svg", "assets/shangqiu.zh-CN.svg",
+    "docs/DEVELOPMENT.md", "docs/HARVEST_PROTOCOL_ZH.md",
+    "docs/SHANGQIU.md", "docs/USAGE_ZH.md",
+    "docs/VALIDATION.md", "examples/shangqiu.py",
+    "pyproject.toml", "tests/check_distribution.py",
+    "tests/test_annotations.py", "tests/test_archive.py",
+    "tests/test_client.py", "tests/test_downloads.py",
+    "tests/test_harvest_protocol.py", "tests/test_pipeline.py",
+    "tests/test_processing.py", "tests/test_public_workflows.py",
+    "tests/test_reviews.py", "tests/test_samples.py",
+    "tests/test_timeline.py", "uv.lock",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

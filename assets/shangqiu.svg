@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 902 286" width="902" height="286" role="img" aria-labelledby="title desc">
+  <title id="title">Shangqiu field camera · Six days of greenness</title>
+  <desc id="desc">Daily 90th percentile and midday image GCC at Shangqiu, ROI AG_1000. Six site-local dates in 2018.</desc>
+  <style>
+    text{font-family:Arial,"Microsoft YaHei",sans-serif;fill:#486079;font-size:15px;font-variant-numeric:tabular-nums;stroke:none}
+    .key{font-size:16px;fill:#172F50;font-weight:600}
+    .name{font-size:19px;font-weight:700;fill:#042565}
+    .box{fill:#F7FAFE;stroke:#D5E1EF}
+    .grid{stroke:#CFDDEA}
+    .line{stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none}
+    .node{fill:currentColor;stroke:#F7FAFE;stroke-width:1.6}
+    .blue{color:#085DAD}
+    .amber{color:#D85D00}
+    @media(prefers-color-scheme:dark){
+      .box{fill:#111B2A;stroke:#314258}
+      .grid{stroke:#334359}
+      .name,.key{fill:#F4F8FF}text{fill:#B3C8DD}
+      .node{stroke:#111B2A}.blue{color:#7FC5FF}.amber{color:#FF9B47}
+    }
+    @media(max-width:590px){
+      text{font-size:22px}.key{font-size:22px}.name{font-size:21px}
+      .line{stroke-width:4}
+    }
+  </style>
+  <rect x="1" y="1" width="900" height="284" class="box" stroke-width="1.4" rx="13"/>
+  <text class="name" x="29" y="40">SHANGQIU  /  AG_1000  /  2018</text>
+  <g class="grid">
+    <path d="M81 227.00H864"/><text x="69" y="232" text-anchor="end">0.360</text>
+    <path d="M81 187.00H864"/><text x="69" y="192" text-anchor="end">0.365</text>
+    <path d="M81 147.00H864"/><text x="69" y="152" text-anchor="end">0.370</text>
+    <path d="M81 107.00H864"/><text x="69" y="112" text-anchor="end">0.375</text>
+    <path d="M81 67.00H864"/><text x="69" y="72" text-anchor="end">0.380</text>
+  </g>
+  <g text-anchor="middle">
+    <text x="90" y="257">09-30</text>
+    <text x="240" y="257">10-01</text>
+    <text x="390" y="257">10-02</text>
+    <text x="540" y="257">10-03</text>
+    <text x="690" y="257">10-04</text>
+    <text x="840" y="257">10-05</text>
+  </g>
+  <g class="blue">
+    <g transform="translate(422 34)">
+      <path d="M0 0h34" class="line"/><circle cx="17" cy="0" r="5.5" class="node"/>
+      <text x="44" y="5" class="key">Daily GCC  ·  P90</text>
+    </g>
+    <polyline points="90,169.56 240,173.80 390,95.88 540,104.20 690,101.08 840,125.48" class="line"/>
+    <g transform="translate(90 169.56)"><title>2018-09-30 · 0.36718</title><circle cx="0" cy="0" r="5.7" class="node"/></g>
+    <g transform="translate(240 173.80)"><title>2018-10-01 · 0.36665</title><circle cx="0" cy="0" r="5.7" class="node"/></g>
+    <g transform="translate(390 95.88)"><title>2018-10-02 · 0.37639</title><circle cx="0" cy="0" r="5.7" class="node"/></g>
+    <g transform="translate(540 104.20)"><title>2018-10-03 · 0.37535</title><circle cx="0" cy="0" r="5.7" class="node"/></g>
+    <g transform="translate(690 101.08)"><title>2018-10-04 · 0.37574</title><circle cx="0" cy="0" r="5.7" class="node"/></g>
+    <g transform="translate(840 125.48)"><title>2018-10-05 · 0.37269</title><circle cx="0" cy="0" r="5.7" class="node"/></g>
+  </g>
+  <g class="amber">
+    <g transform="translate(685 34)">
+      <path d="M0 0h34" class="line"/><rect x="12" y="-5" width="10" height="10" rx="1" class="node"/>
+      <text x="44" y="5" class="key">Midday GCC</text>
+    </g>
+    <polyline points="90,178.60 240,183.56 390,125.96 540,131.80 690,111.56 840,137.64" class="line"/>
+    <g transform="translate(90 178.60)"><title>2018-09-30 · 0.36605</title><rect x="-5" y="-5" width="10" height="10" rx="1" class="node"/></g>
+    <g transform="translate(240 183.56)"><title>2018-10-01 · 0.36543</title><rect x="-5" y="-5" width="10" height="10" rx="1" class="node"/></g>
+    <g transform="translate(390 125.96)"><title>2018-10-02 · 0.37263</title><rect x="-5" y="-5" width="10" height="10" rx="1" class="node"/></g>
+    <g transform="translate(540 131.80)"><title>2018-10-03 · 0.37190</title><rect x="-5" y="-5" width="10" height="10" rx="1" class="node"/></g>
+    <g transform="translate(690 111.56)"><title>2018-10-04 · 0.37443</title><rect x="-5" y="-5" width="10" height="10" rx="1" class="node"/></g>
+    <g transform="translate(840 137.64)"><title>2018-10-05 · 0.37117</title><rect x="-5" y="-5" width="10" height="10" rx="1" class="node"/></g>
+  </g>
+</svg>
