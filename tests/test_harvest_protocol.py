@@ -156,6 +156,33 @@ def test_boundary_states_must_show_standing_crop_then_postharvest_bare(pipeline,
         pipeline.save_label(label())
 
 
+def test_same_clock_tick_preserves_last_review_across_reload(pipeline, monkeypatch):
+    from types import SimpleNamespace
+    from uuid import UUID
+
+    from phenocam_grits import reviews
+
+    day = "2018-09-03"
+    files = images(pipeline, (3,))
+    # A coarse system clock can return the same UTC time for successive saves.
+    monkeypatch.setattr(reviews, "utc_now", lambda: day + "T12:00:00+00:00")
+    ids = iter([UUID(int=2), UUID(int=1)])
+    monkeypatch.setattr(reviews, "uuid", SimpleNamespace(uuid4=lambda: next(ids)))
+    earlier = review(pipeline, 3, "post_harvest_bare")
+    later = review(pipeline, 3, "standing_crop")
+
+    store = reviews.ReviewStore(pipeline.reviews.root)
+    scope = {"site": "farm", "roi": "AG_1000"}
+    assert store.list(**scope) == [later]
+    assert store.list(**scope, latest=False) == [earlier, later]
+    audit = reviews.audit_reviews(list(files.values()), [later, earlier], day, day)
+    assert audit["valid_review_ids"] == [later["id"]]
+
+    # Historical reviews lack a tie-breaker and keep their previous UUID order.
+    for entry in (earlier, later):
+        del entry["save_tick_ns"]
+    audit = reviews.audit_reviews(list(files.values()), [earlier, later], day, day)
+    assert audit["valid_review_ids"] == [earlier["id"]]
 def test_uncertain_proposal_keeps_quality_issues_without_promoting_it_to_truth(pipeline):
     images(pipeline, (1, 3))
     review(pipeline, 1, "standing_crop")
