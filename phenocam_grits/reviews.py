@@ -9,6 +9,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 import json
 from pathlib import Path
+from time import perf_counter_ns
 import uuid
 
 from .downloads import atomic_json, image_timestamp, safe_name, utc_now
@@ -18,6 +19,12 @@ MAX_AUDIT_SPAN_DAYS = 3660
 REVIEW_STATES = {"standing_crop", "harvest_in_progress", "post_harvest_bare", "unclear"}
 METHOD = "xu_zhu_2026_first_bare"
 PAPER_DOI = "10.1016/j.rse.2026.115649"
+
+
+def _review_order(row):
+    # UUIDs carry no chronology. Use the high-resolution local timer only for tied UTC
+    # timestamps, retaining the old ID fallback for records without a tick.
+    return row.get("created_at", ""), row.get("save_tick_ns", 0), row.get("id", "")
 
 
 class ReviewStore:
@@ -49,6 +56,7 @@ class ReviewStore:
         result["image_url"] = evidence.get("url")
         result["id"] = uuid.uuid4().hex
         result["created_at"] = utc_now()
+        result["save_tick_ns"] = perf_counter_ns()
         result["schema_version"] = 1
         result["origin"] = "human_visual_review"
         atomic_json(self.root / (result["id"] + ".json"), result)
@@ -63,7 +71,7 @@ class ReviewStore:
             if (start_date and row["date"] < start_date) or (end_date and row["date"] > end_date):
                 continue
             records.append(row)
-        records.sort(key=lambda row: (row["created_at"], row["id"]))
+        records.sort(key=_review_order)
         if latest:
             records = list({row["filename"]: row for row in records}.values())
         return sorted(records, key=lambda row: (row["timestamp"], row["created_at"]))
@@ -79,7 +87,7 @@ def audit_reviews(images, reviews, start_date, end_date):
         if stamp and start_date <= stamp[:10] <= end_date:
             by_day[stamp[:10]].append(image)
     # The caller has already selected the source/site/ROI/season.
-    latest = {row["filename"]: row for row in sorted(reviews, key=lambda row: (row.get("created_at", ""), row.get("id", "")))}
+    latest = {row["filename"]: row for row in sorted(reviews, key=_review_order)}
     days, valid_reviews, stale = [], [], []
     for offset in range((last - first).days + 1):
         day = (first + timedelta(days=offset)).isoformat()
