@@ -3,7 +3,7 @@
   <em>从固定相机的照片里，追踪植被的季节变化和年际差异。</em><br>
   <em>统计有效观测日，从绿度曲线回看照片，分区域导出长时序。</em>
 </p>
-<p align="center"><a href="README.md">English</a> | <strong>简体中文</strong> · <a href="https://github.com/ottoKae/GRiTS-Resolver/blob/main/README.zh-CN.md">GRiTS Data Cubes</a></p>
+<p align="center"><a href="README.md">English</a> | <strong>简体中文</strong> · <a href="https://github.com/ottoKae/GRiTS_Data_Cubes_Agent/blob/main/README.zh-CN.md">GRiTS Agent</a></p>
 <p align="center">
   <a href="#快速开始"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.11+"></a>
   <a href="#快速开始"><img src="https://img.shields.io/badge/CLI-timeline-042566" alt="CLI time series"></a>

@@ -3,7 +3,7 @@
   <em>Track vegetation across seasons and years with a fixed camera.</em><br>
   <em>Count days with usable data, trace peaks to photos and export time series by region.</em>
 </p>
-<p align="center"><strong>English</strong> | <a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/ottoKae/GRiTS-Resolver">GRiTS Data Cubes</a></p>
+<p align="center"><strong>English</strong> | <a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/ottoKae/GRiTS_Data_Cubes_Agent">GRiTS Agent</a></p>
 <p align="center">
   <a href="#quick-start"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.11+"></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/CLI-timeline-042566" alt="CLI time series"></a>
