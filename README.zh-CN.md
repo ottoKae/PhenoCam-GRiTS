@@ -10,7 +10,7 @@
   <a href="#快速开始"><img src="https://img.shields.io/badge/export-CSV%20%2B%20JSON-117971" alt="CSV and JSON export"></a>
 </p>
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555555" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GRiTS%20NC%201.0-226476" alt="GRiTS 非商业软件许可 1.0"></a>
   <a href="#选择数据源"><img src="https://img.shields.io/badge/PhenoCam-Network-236DA9" alt="PhenoCam Network"></a>
   <a href="#选择数据源"><img src="https://img.shields.io/badge/ORNL%20DAAC-v3.0-624BA3" alt="ORNL DAAC v3.0"></a>
 </p>
@@ -116,8 +116,10 @@ uv run --locked phenocam-grits export-labels --source network --site shangqiu --
 
 ## 文档与引用
 
+**[GRiTS 非商业软件许可 1.0](LICENSE)**　自有代码从本版（`0.1.0rc4`）起免费用于非商业科研、教学和个人项目。**禁止商用及有偿交付**，包括高校承接的有偿委托项目、企业内部商业运营和收费 API。旧版及第三方材料保留原有条款。
+
 - **获取与处理** · [Look Rock 长时序](docs/LOOK_ROCK.md) · [商丘多年案例](docs/SHANGQIU.md) · [命令行使用说明](docs/USAGE_ZH.md)
 - **结果与判读** · [实测与限制](docs/VALIDATION.md) · [照片判读规则](docs/HARVEST_PROTOCOL_ZH.md)
 - **开发与维护** · [开发与测试](docs/DEVELOPMENT.md) · [隐私与安全](SECURITY.md) · [版本记录](CHANGELOG.md)
 
-项目代码采用 [MIT 许可](LICENSE)。使用照片和观测数据时请遵守 [PhenoCam 署名要求](https://phenocam.nau.edu/webcam/fairuse_statement/)。首次裸地判读参考 [Xu 与 Zhu 的研究](https://doi.org/10.1016/j.rse.2026.115649)。
+使用照片和观测数据时请遵守 [PhenoCam 署名要求](https://phenocam.nau.edu/webcam/fairuse_statement/)。首次裸地判读参考 [Xu 与 Zhu 的研究](https://doi.org/10.1016/j.rse.2026.115649)。

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Apply the [GRiTS Noncommercial Software License 1.0](LICENSE) to project-owned
+  code starting with `0.1.0rc4`. Commercial use and paid delivery are
+  prohibited. Prior grants and third-party terms remain in force.
+
 ## 0.1.0-rc.3 (2026-12-27)
 
 Python package version `0.1.0rc3`. Existing data directories remain usable. See the [Look Rock case](docs/LOOK_ROCK.md) for coverage checks, daily table checksums and six photo dates.

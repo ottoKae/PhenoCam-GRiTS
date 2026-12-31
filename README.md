@@ -10,7 +10,7 @@
   <a href="#quick-start"><img src="https://img.shields.io/badge/export-CSV%20%2B%20JSON-117971" alt="CSV and JSON export"></a>
 </p>
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555555" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GRiTS%20NC%201.0-226476" alt="GRiTS Noncommercial Software License 1.0"></a>
   <a href="#data-access"><img src="https://img.shields.io/badge/PhenoCam-Network-236DA9" alt="PhenoCam Network"></a>
   <a href="#data-access"><img src="https://img.shields.io/badge/ORNL%20DAAC-v3.0-624BA3" alt="ORNL DAAC v3.0"></a>
 </p>
@@ -116,8 +116,10 @@ The default CSV omits reviewer IDs, notes, local paths and nested evidence. Chec
 
 ## Documentation and credits
 
+**[GRiTS Noncommercial Software License 1.0](LICENSE)**　Starting with `0.1.0rc4`, project-owned code is free for noncommercial research, teaching and personal projects. **Commercial use and paid delivery are prohibited**, including paid client work by universities, internal business use and paid APIs. Earlier versions and third-party materials retain their original terms.
+
 - **Use the data** · [Look Rock timeline](docs/LOOK_ROCK.md) · [Shangqiu walkthrough](docs/SHANGQIU.md) · [CLI guide in Chinese](docs/USAGE_ZH.md)
 - **Interpret the results** · [Validation and limits](docs/VALIDATION.md) · [Photo review protocol in Chinese](docs/HARVEST_PROTOCOL_ZH.md)
 - **Maintain the software** · [Development and tests](docs/DEVELOPMENT.md) · [Privacy and security](SECURITY.md) · [Changes](CHANGELOG.md)
 
-The [MIT license](LICENSE) covers project code. Follow the [PhenoCam attribution policy](https://phenocam.nau.edu/webcam/fairuse_statement/) for data and photographs. The [review protocol](https://doi.org/10.1016/j.rse.2026.115649) informs the first-bare criterion.
+Follow the [PhenoCam attribution policy](https://phenocam.nau.edu/webcam/fairuse_statement/) for data and photographs. The [review protocol](https://doi.org/10.1016/j.rse.2026.115649) informs the first-bare criterion.
