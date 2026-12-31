@@ -1,13 +1,13 @@
 [build-system]
-requires = ["hatchling>=1.26"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
 name = "phenocam-grits"
-version = "0.1.0rc3"
+version = "0.1.0rc4"
 description = "Build multi-year PhenoCam greenness series and check them against field photos"
 readme = "README.md"
-license = "MIT"
+license = "LicenseRef-GRiTS-Noncommercial-1.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = ["requests>=2.32,<3", "numpy>=1.26,<3", "Pillow>=10.4,<13"]
